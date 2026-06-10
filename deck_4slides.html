@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apex Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100vw; height: 100vh; overflow: hidden;
+  font-family: 'Inter', -apple-system, system-ui, sans-serif;
+  color: #1a1a1a;
+  --accent: #0C64F4;
+}
+.deck {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  width: 100vw; height: 100vh;
+  scroll-behavior: smooth;
+}
+.deck::-webkit-scrollbar { display: none; }
+.slide {
+  flex: 0 0 100vw;
+  width: 100vw; height: 100vh;
+  scroll-snap-align: start;
+  overflow: hidden;
+  position: relative;
+}
+.nav-dots {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 8px;
+  background: rgba(20,20,20,0.6);
+  padding: 8px 14px; border-radius: 20px;
+  backdrop-filter: blur(8px);
+  z-index: 100;
+}
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  border: none; cursor: pointer; padding: 0;
+  transition: background 0.2s;
+}
+.dot.active { background: #0C64F4; }
+
+/* ── Slide-shared classes ── */
+.eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #0C64F4;
+}
+.headline-serif {
+  font-family: 'DM Serif Display', serif; font-weight: 700;
+  line-height: 1.15; color: #1a1a1a;
+}
+.headline-serif-light {
+  font-family: 'DM Serif Display', serif; font-weight: 700;
+  line-height: 1.15; color: #ffffff;
+}
+.rule-accent {
+  background: #0C64F4; border-radius: 2px;
+}
+.counter {
+  position: absolute; bottom: 18px;
+  font-size: 11px; color: #888;
+  letter-spacing: 0.08em;
+}
+.chart-png { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* ── Cover ── */
+.cover { display: flex; height: 100%; }
+.cover .left {
+  width: 58%; background: #f5f1ea;
+  padding: 72px 80px 48px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.cover .logo { display: flex; align-items: center; gap: 10px; }
+.cover .logo-dot { width: 22px; height: 22px; border-radius: 50%; background: #0C64F4; }
+.cover .logo-txt {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #bbb;
+}
+.cover .main { display: flex; flex-direction: column; gap: 20px; }
+.cover .title { font-family: 'DM Serif Display', serif; font-size: 68px; line-height: 1.05; color: #1a1a1a; }
+.cover .rule { width: 48px; height: 4px; background: #0C64F4; border-radius: 2px; }
+.cover .period { font-size: 14px; color: #888; font-weight: 500; letter-spacing: 0.04em; }
+.cover .right { flex: 1; background: #0C64F4; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.cover .ghost { font-family: 'DM Serif Display', serif; font-size: 360px; font-weight: 700; color: rgba(255,255,255,0.1); line-height: 1; position: absolute; user-select: none; }
+.cover .client-badge { position: relative; z-index: 1; font-size: 18px; font-weight: 800; letter-spacing: 0.18em; color: rgba(255,255,255,0.88); }
+
+/* ── Editorial (context + no-chart findings) ── */
+.editorial { background: #f5f1ea; height: 100%; padding: 80px 120px; display: flex; flex-direction: column; justify-content: center; }
+.editorial .rule { width: 40px; height: 3px; background: #0C64F4; border-radius: 2px; margin: 16px 0 28px; }
+.editorial .big-text { font-family: 'DM Serif Display', serif; font-size: 46px; line-height: 1.2; color: #1a1a1a; max-width: 76%; margin-bottom: 20px; }
+.editorial .big-text-sm { font-family: 'DM Serif Display', serif; font-size: 32px; line-height: 1.25; color: #1a1a1a; max-width: 76%; margin-bottom: 20px; }
+.editorial .body { font-size: 16px; color: #666; line-height: 1.7; max-width: 65%; }
+.editorial .body-lg { font-size: 18px; color: #666; line-height: 1.65; max-width: 72%; }
+.editorial .stats { display: flex; gap: 48px; margin-top: 32px; padding-top: 22px; border-top: 1px solid #ddd; }
+.editorial .stat-v { font-size: 36px; font-weight: 900; font-variant-numeric: tabular-nums; color: #0C64F4; }
+.editorial .stat-l { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+
+/* ── Split (dark left / chart right) + flipped ── */
+.split, .split-flip { display: flex; height: 100%; }
+.split .dark-panel, .split-flip .dark-panel {
+  background: #141414;
+  padding: 72px 56px;
+  position: relative;
+  display: flex; flex-direction: column; justify-content: center; gap: 18px;
+}
+.split .dark-panel { width: 44%; }
+.split-flip .dark-panel { flex: 1; }
+.split .accent-bar { position: absolute; top: 0; left: 0; bottom: 0; width: 3px; background: #0C64F4; }
+.split-flip .accent-bar { position: absolute; top: 0; right: 0; bottom: 0; width: 3px; background: #0C64F4; }
+.split .tag-pill, .split-flip .tag-pill {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #0C64F4;
+}
+.split .headline, .split-flip .headline {
+  font-family: 'DM Serif Display', serif; font-size: 42px;
+  line-height: 1.2; color: #fff;
+}
+.split .bullets, .split-flip .bullets { display: flex; flex-direction: column; gap: 12px; }
+.split .bullet, .split-flip .bullet {
+  font-size: 14px; color: #a0a0a0; line-height: 1.55;
+  padding-left: 14px; border-left: 2px solid #2a2a2a;
+}
+.split .bullet b, .split-flip .bullet b { color: #e0e0e0; font-weight: 600; }
+.split .kpi-mini, .split-flip .kpi-mini {
+  padding: 12px 20px; border-radius: 0 6px 6px 0;
+  border-left: 3px solid #0C64F4; background: rgba(255,255,255,0.04);
+  width: fit-content;
+}
+.split .kpi-mini-v, .split-flip .kpi-mini-v {
+  font-family: 'DM Serif Display', serif; font-size: 32px;
+  font-weight: 700; line-height: 1; color: #0C64F4;
+}
+.split .kpi-mini-l, .split-flip .kpi-mini-l {
+  font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px;
+}
+.split .light-panel { flex: 1; background: #f5f1ea; padding: 60px 56px; display: flex; flex-direction: column; }
+.split-flip .light-panel { width: 50%; background: #f5f1ea; padding: 60px 56px; display: flex; flex-direction: column; }
+.split .chart-title, .split-flip .chart-title {
+  font-size: 12px; font-weight: 700; color: #1a1a1a;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding-bottom: 10px; border-bottom: 1px solid #ddd;
+  margin-bottom: 18px; flex-shrink: 0;
+}
+.split .chart-area, .split-flip .chart-area { flex: 1; min-height: 0; overflow: hidden; }
+.split .counter { right: 28px; bottom: 20px; }
+.split-flip .counter { left: 28px; bottom: 20px; }
+
+/* ── Stat Stacked ── */
+.stat-stack { display: flex; height: 100%; }
+.stat-stack .left { flex: 1; background: #f5f1ea; padding: 72px 60px; display: flex; flex-direction: column; justify-content: center; }
+.stat-stack .headline { font-family: 'DM Serif Display', serif; font-size: 40px; line-height: 1.2; color: #1a1a1a; margin-top: 14px; margin-bottom: 20px; }
+.stat-stack .body-text { font-size: 15px; color: #666; line-height: 1.65; margin-bottom: 24px; }
+.stat-stack .chart-strip { border-top: 1px solid #ddd; padding-top: 18px; flex: 1; min-height: 0; }
+.stat-stack .chart-strip img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.stat-stack .right { width: 36%; background: #141414; padding: 72px 52px; display: flex; flex-direction: column; justify-content: center; }
+.stat-stack .kpi { padding: 18px 0; border-bottom: 1px solid #1e1e1e; }
+.stat-stack .kpi:first-child { border-top: 1px solid #1e1e1e; }
+.stat-stack .kpi-v { font-family: 'DM Serif Display', serif; font-size: 58px; font-weight: 700; line-height: 1; color: #0C64F4; font-variant-numeric: tabular-nums; }
+.stat-stack .kpi-line { width: 22px; height: 2px; background: #0C64F4; margin: 8px 0 6px; }
+.stat-stack .kpi-l { font-size: 10px; color: #777; text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* ── Chart Hero (Template A — full-width chart, KPI cards top-right) ── */
+.chart-hero-slide {
+  background: #f5f1ea; height: 100%; padding: 48px 64px 32px;
+  display: flex; flex-direction: column;
+}
+.chart-hero-slide .top-row {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 24px; flex-shrink: 0;
+}
+.chart-hero-slide .top-left {
+  display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0;
+}
+.chart-hero-slide .ch-headline {
+  font-family: 'DM Serif Display', serif; font-size: 28px;
+  line-height: 1.2; color: #1a1a1a;
+}
+.chart-hero-slide .body-text {
+  font-size: 14px; color: #666; line-height: 1.6; margin-top: 8px;
+}
+.chart-hero-slide .kpi-cards {
+  display: flex; flex-direction: column; gap: 12px;
+  flex-shrink: 0; align-self: stretch;
+}
+.chart-hero-slide .kpi-card {
+  padding: 12px 20px; border-left: 3px solid #0C64F4;
+  background: rgba(0,0,0,0.04); border-radius: 0 8px 8px 0;
+}
+.chart-hero-slide .kpi-card-v {
+  font-family: 'DM Serif Display', serif; font-size: 28px;
+  font-weight: 700; line-height: 1; color: #0C64F4;
+  font-variant-numeric: tabular-nums;
+}
+.chart-hero-slide .kpi-card-l {
+  font-size: 9px; color: #999; text-transform: uppercase;
+  letter-spacing: 0.08em; margin-top: 4px; max-width: 140px;
+}
+.chart-hero-slide .chart-area {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  border-top: 1px solid #ddd; padding-top: 12px; margin-top: 16px;
+}
+.chart-hero-slide .chart-label {
+  font-size: 11px; font-weight: 700; color: #888;
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;
+  flex-shrink: 0;
+}
+.chart-hero-slide .chart-area img {
+  width: 100%; flex: 1; min-height: 0; object-fit: contain; display: block;
+}
+
+/* ── Chart Split (Template B — narrow dark left, wide chart right) ── */
+.chart-split-slide { display: flex; height: 100%; }
+.chart-split-slide .info-panel {
+  width: 30%; background: #141414; padding: 56px 36px;
+  position: relative; display: flex; flex-direction: column;
+  justify-content: center; gap: 14px;
+}
+.chart-split-slide .accent-bar {
+  position: absolute; top: 0; left: 0; bottom: 0; width: 3px;
+  background: #0C64F4;
+}
+.chart-split-slide .tag-pill {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #0C64F4;
+}
+.chart-split-slide .cs-headline {
+  font-family: 'DM Serif Display', serif; font-size: 26px;
+  line-height: 1.2; color: #fff;
+}
+.chart-split-slide .body-text {
+  font-size: 13px; color: #a0a0a0; line-height: 1.6;
+}
+.chart-split-slide .kpi-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.chart-split-slide .kpi-badge {
+  padding: 10px 16px; border-left: 3px solid #0C64F4;
+  background: rgba(255,255,255,0.04); border-radius: 0 6px 6px 0;
+}
+.chart-split-slide .kpi-badge-v {
+  font-family: 'DM Serif Display', serif; font-size: 24px;
+  font-weight: 700; line-height: 1; color: #0C64F4;
+  font-variant-numeric: tabular-nums;
+}
+.chart-split-slide .kpi-badge-l {
+  font-size: 9px; color: #777; text-transform: uppercase;
+  letter-spacing: 0.08em; margin-top: 4px;
+}
+.chart-split-slide .chart-panel {
+  flex: 1; background: #f5f1ea; padding: 48px 52px;
+  display: flex; flex-direction: column;
+}
+.chart-split-slide .chart-label {
+  font-size: 11px; font-weight: 700; color: #888;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding-bottom: 10px; border-bottom: 1px solid #ddd;
+  margin-bottom: 14px; flex-shrink: 0;
+}
+.chart-split-slide .chart-area {
+  flex: 1; min-height: 0; display: flex; align-items: center;
+}
+.chart-split-slide .chart-area img {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+}
+
+/* ── Light-panel overrides for chart templates ── */
+.chart-hero-slide .slide-action {
+  margin-top: 10px; padding: 8px 14px;
+  border-left: 3px solid #0C64F4;
+  background: rgba(0,0,0,0.03); border-radius: 0 6px 6px 0;
+  font-size: 12px; color: #666; line-height: 1.5; flex-shrink: 0;
+}
+.chart-hero-slide .slide-action .action-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #0C64F4; margin-bottom: 3px;
+}
+.chart-split-slide .slide-action {
+  margin-top: 6px; padding: 8px 14px;
+  border-left: 3px solid #0C64F4;
+  background: rgba(255,255,255,0.04); border-radius: 0 6px 6px 0;
+  font-size: 11px; color: #a0a0a0; line-height: 1.5;
+}
+.chart-split-slide .slide-action .action-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #0C64F4; margin-bottom: 3px;
+}
+
+/* ── Editorial Finding (no chart) ── */
+.ef { display: flex; height: 100%; }
+.ef .color-panel { width: 40%; background: #0C64F4; position: relative; overflow: hidden; padding: 72px 60px; display: flex; flex-direction: column; justify-content: flex-end; }
+.ef .ghost-num { font-family: 'DM Serif Display', serif; font-size: 200px; font-weight: 700; color: rgba(255,255,255,0.12); line-height: 1; position: absolute; top: 10%; left: 8%; user-select: none; }
+.ef .quote { font-family: 'DM Serif Display', serif; font-style: italic; font-size: 22px; color: rgba(255,255,255,0.88); line-height: 1.4; position: relative; z-index: 1; }
+.ef .quote-attr { font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 10px; text-transform: uppercase; letter-spacing: 0.1em; }
+.ef .text-panel { flex: 1; background: #f5f1ea; padding: 72px 60px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.ef .ef-headline { font-family: 'DM Serif Display', serif; font-size: 40px; line-height: 1.2; color: #1a1a1a; }
+.ef .ef-body { font-size: 15px; color: #666; line-height: 1.65; }
+.ef .ef-stats { display: flex; gap: 32px; padding-top: 20px; border-top: 1px solid #ddd; }
+.ef .ef-stat-v { font-size: 32px; font-weight: 900; color: #0C64F4; font-variant-numeric: tabular-nums; }
+.ef .ef-stat-l { font-size: 9px; color: #999; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+
+/* ── Grid 2x2 (actions) ── */
+.grid-acts { display: flex; height: 100%; }
+.grid-acts .header-col { width: 30%; background: #0C64F4; padding: 72px 48px; display: flex; flex-direction: column; justify-content: center; gap: 14px; position: relative; overflow: hidden; }
+.grid-acts .ghost-4 { font-family: 'DM Serif Display', serif; font-size: 240px; font-weight: 700; color: rgba(0,0,0,0.1); position: absolute; bottom: -30px; left: -20px; user-select: none; }
+.grid-acts .act-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.65); position: relative; z-index: 1; }
+.grid-acts .act-title { font-family: 'DM Serif Display', serif; font-size: 44px; color: #fff; line-height: 1.15; position: relative; z-index: 1; }
+.grid-acts .items { flex: 1; background: #141414; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.grid-acts .item { padding: 56px 52px; border: 1px solid #1e1e1e; display: flex; flex-direction: column; gap: 8px; }
+.grid-acts .item-num { font-size: 42px; font-weight: 900; color: #0C64F4; font-variant-numeric: tabular-nums; line-height: 1; }
+.grid-acts .item-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #888; margin-top: 6px; }
+.grid-acts .item-desc { font-size: 13px; color: #a0a0a0; line-height: 1.55; margin-top: 6px; }
+
+/* ── Closing ── */
+.closing { display: flex; height: 100%; }
+.closing .left { flex: 1; background: #f5f1ea; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; }
+.closing .thanks { font-family: 'DM Serif Display', serif; font-size: 120px; color: #1a1a1a; line-height: 1; }
+.closing .bottom-info { display: flex; flex-direction: column; gap: 10px; }
+.closing .client-name { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #0C64F4; }
+.closing .footer-line { font-size: 11px; color: #bbb; display: flex; align-items: center; gap: 8px; }
+.closing .footer-line .sep { color: #ddd; }
+.closing .footer-line .brand-3z { color: #999; }
+.closing .right { width: 36%; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.closing .accent-curve { position: absolute; top: 12%; bottom: 0; left: 0; right: 0; background: #0C64F4; border-radius: 50% 0 0 0; }
+.closing .close-initial { font-family: 'DM Serif Display', serif; font-size: 280px; font-weight: 700; color: rgba(255,255,255,0.12); position: absolute; bottom: -30px; right: -10px; user-select: none; }
+
+/* ── Data tables ── */
+.deck-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.deck-table th {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #888;
+  padding: 10px 14px; text-align: left;
+  border-bottom: 2px solid #1e1e1e;
+  white-space: normal; word-wrap: break-word;
+  line-height: 1.4;
+}
+.deck-table th:not(:first-child) { text-align: right; }
+.deck-table td {
+  padding: 10px 14px; color: #e0e0e0;
+  border-bottom: 1px solid #1e1e1e;
+}
+.deck-table td:first-child { font-weight: 600; color: #fff; text-align: left; }
+.deck-table td:not(:first-child) { text-align: right; }
+.deck-table tbody tr:nth-child(even) { background: rgba(255,255,255,0.03); }
+.deck-table tbody tr:hover { background: rgba(255,255,255,0.06); }
+.deck-table .tbl-overflow { margin-top: 8px; font-size: 10px; color: #888; text-align: right; }
+
+/* ── Data tables on light/cream panels ── */
+.light-panel .deck-table th,
+.stat-stack .left .deck-table th,
+.editorial .deck-table th { color: #999; border-bottom-color: #ddd; }
+.light-panel .deck-table td,
+.stat-stack .left .deck-table td,
+.editorial .deck-table td { color: #1a1a1a; border-bottom-color: #ddd; }
+.light-panel .deck-table td:first-child,
+.stat-stack .left .deck-table td:first-child,
+.editorial .deck-table td:first-child { color: #1a1a1a; font-weight: 700; }
+.light-panel .deck-table tbody tr:nth-child(even),
+.stat-stack .left .deck-table tbody tr:nth-child(even),
+.editorial .deck-table tbody tr:nth-child(even) { background: rgba(0,0,0,0.03); }
+.light-panel .deck-table tbody tr:hover,
+.stat-stack .left .deck-table tbody tr:hover,
+.editorial .deck-table tbody tr:hover { background: rgba(0,0,0,0.05); }
+
+/* ── Mini action per slide ── */
+.slide-action {
+  margin-top: 16px; padding: 10px 14px;
+  border-left: 3px solid #0C64F4;
+  background: rgba(255,255,255,0.04);
+  border-radius: 0 6px 6px 0;
+  font-size: 12px; color: #a0a0a0; line-height: 1.5;
+}
+.slide-action .action-label {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #0C64F4; margin-bottom: 4px;
+}
+/* Light panel variant */
+.light-panel .slide-action,
+.stat-stack .left .slide-action,
+.ef .text-panel .slide-action {
+  background: rgba(0,0,0,0.03); color: #666;
+}
+
+/* ── Actions grid: rich items ── */
+.grid-acts .item-tag {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #0C64F4; margin-bottom: 4px;
+}
+
+@media print {
+  .deck { overflow: visible; display: block; width: auto; height: auto; }
+  .slide {
+    flex: none;
+    width: 100vw; height: 100vh;
+    page-break-after: always;
+    break-after: page;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .nav-dots { display: none; }
+}
+@page { size: landscape; margin: 0; }
+</style>
+</head>
+<body>
+<main class="deck"><section class="slide"><div class="cover"><div class="left"><div class="logo"><div class="logo-dot"></div><div class="logo-txt">Apex · Linda</div></div><div class="main"><div class="eyebrow">Análisis Estratégico · Pulse</div><div class="title">Optimización de Pauta TV Hot Sale</div><div class="rule"></div><div class="period">Hot Sale 2026 · KAVAK</div></div></div><div class="right"><div class="ghost">K</div><div class="client-badge">KAVAK</div></div></div></section><section class="slide"><div class="stat-stack"><div class="left"><div class="eyebrow">OPORTUNIDAD DE ANÁLISIS</div><div class="headline">Al incorporar KPIs de negocio, las conclusiones podrían cambiar significativamente</div><div class="body-text">El cruce entre métricas de medios y KPIs comerciales frecuentemente revierte prioridades: un canal con CPM elevado puede liderar en conversión a créditos o sell out. Las recomendaciones de inversión, la asignación por franja y la selección de programas pueden modificarse —o incluso invertirse— al incorporar datos de resultados de negocio en el modelo de optimización.</div><div class="slide-action"><div class="action-label">Próximo paso recomendado</div>Solicitar a las áreas de negocio los KPIs de Sell Out, Leads, Conversión y Visitas a Hub por periodo y cruzarlos con la pauta de medios del mismo intervalo. Con ese insumo, repetir el análisis de eficiencia ponderando resultado comercial —no solo impacto publicitario— para producir recomendaciones de inversión accionables y validadas.</div><div class="chart-strip"><table class="deck-table"><thead><tr><th>Dimensión</th><th>Solo medios</th><th>Medios + negocio</th></tr></thead><tbody><tr><td>Canal prioritario</td><td>Fringe AA / CPM bajo</td><td>Podría cambiar</td></tr><tr><td>Programa a excluir</td><td>MÁS DEPORTE</td><td>Podría mantenerse si convierte</td></tr><tr><td>Mix creativo</td><td>65%+ promocional</td><td>Sujeto a datos de conversión</td></tr><tr><td>Inversión Multimedios</td><td>Aumentar al 25%</td><td>Depende de sell out atribuido</td></tr><tr><td>Target CPR</td><td>≤$2.00 MXN/visita</td><td>Redefinir con métrica negocio</td></tr></tbody></table></div></div><div class="right"><div class="kpi"><div class="kpi-v" style="font-size:36px;">Sell Out</div><div class="kpi-line"></div><div class="kpi-l">KPI negocio: ventas cerradas</div></div><div class="kpi"><div class="kpi-v" style="font-size:36px;">Leads</div><div class="kpi-line"></div><div class="kpi-l">KPI negocio: prospectos calificados</div></div><div class="kpi"><div class="kpi-v" style="font-size:36px;">Hub</div><div class="kpi-line"></div><div class="kpi-l">KPI negocio: visitas al punto de contacto</div></div></div></div></section><section class="slide"><div class="stat-stack"><div class="left"><div class="eyebrow">INSIGHT</div><div class="headline">La inversión dominical activa uplift en lunes, patrón explotable para 2027</div><div class="body-text">Los recursos invertidos en domingos generan su mayor retorno el lunes, no el mismo día. El lunes 18/mayo, con solo $239K de inversión, generó 223,490 visitas incrementales (CPR $1.07). En contraste, el domingo 31/mayo, con $2.25M de inversión, generó 176,955 visitas (CPR $12.71). Se recomienda redirigir parte del presupuesto dominical hacia lunes y martes, priorizando spots en franjas AA/AAA.</div><div class="slide-action"><div class="action-label">Implicación de negocio</div>Los recursos invertidos en domingos generan su mayor retorno el lunes, no el mismo día. Se recomienda redirigir parte del presupuesto dominical hacia lunes y martes, priorizando spots en franjas AA/AAA.</div><div class="chart-strip"><table class="deck-table"><thead><tr><th>Fecha</th><th>DOW</th><th>Inversión TV</th><th>Uplift</th><th>CPR Diario</th></tr></thead><tbody><tr><td>Lun 18/mayo</td><td>LUN</td><td>$239K</td><td>223,490</td><td>$1.07</td></tr><tr><td>Mar 19/mayo</td><td>MAR</td><td>$469K</td><td>227,449</td><td>$2.06</td></tr><tr><td>Dom 17/mayo</td><td>DOM</td><td>$1,148K</td><td>199,021</td><td>$5.77</td></tr><tr><td>Dom 24/mayo</td><td>DOM</td><td>$1,223K</td><td>191,742</td><td>$6.38</td></tr><tr><td>Dom 31/mayo</td><td>DOM</td><td>$2,249K</td><td>176,955</td><td>$12.71</td></tr></tbody></table></div></div><div class="right"><div class="kpi"><div class="kpi-v">TUE</div><div class="kpi-line"></div><div class="kpi-l">15.6% uplift por día</div></div><div class="kpi"><div class="kpi-v">MON</div><div class="kpi-line"></div><div class="kpi-l">14.7% uplift por día</div></div><div class="kpi"><div class="kpi-v">SUN</div><div class="kpi-line"></div><div class="kpi-l">13.2% uplift por día</div></div></div></div></section><section class="slide"><div class="closing"><div class="left"><div class="thanks">Gracias.</div><div class="bottom-info"><div class="client-name">KAVAK · Hot Sale 2026</div><div class="footer-line"><span>Apex · Linda</span><span class="sep">·</span><span class="brand-3z">3.Zero</span></div></div></div><div class="right"><div class="accent-curve"></div><div class="close-initial">K</div></div></div></section></main>
+<nav class="nav-dots"><button class="dot active" aria-label="Slide 1"></button><button class="dot" aria-label="Slide 2"></button><button class="dot" aria-label="Slide 3"></button><button class="dot" aria-label="Slide 4"></button></nav>
+<script>
+const DECK = document.querySelector('.deck');
+const DOTS = document.querySelectorAll('.nav-dots .dot');
+const N = 4;
+
+function go(i) {
+  i = Math.max(0, Math.min(N - 1, i));
+  DECK.scrollTo({ left: i * window.innerWidth, behavior: 'smooth' });
+}
+
+function current() {
+  return Math.round(DECK.scrollLeft / window.innerWidth);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current() + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current() - 1); }
+  else if (e.key === 'Home') { e.preventDefault(); go(0); }
+  else if (e.key === 'End') { e.preventDefault(); go(N - 1); }
+});
+
+DOTS.forEach((d, i) => d.addEventListener('click', () => go(i)));
+
+DECK.addEventListener('scroll', () => {
+  const i = current();
+  DOTS.forEach((d, j) => d.classList.toggle('active', j === i));
+}, { passive: true });
+</script>
+</body>
+</html>
